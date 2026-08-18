@@ -27,12 +27,12 @@ async function run() {
   }
 
   for (const t of THEMES) {
-    await Theme.updateOne({ code: t.code }, { $setOnInsert: t }, { upsert: true });
+    await Theme.updateOne({ code: t.code }, { $set: t }, { upsert: true });
   }
   console.log(`[seed] ensured ${THEMES.length} themes`);
 
   for (const s of SABOTAGES) {
-    await Sabotage.updateOne({ code: s.code }, { $setOnInsert: s }, { upsert: true });
+    await Sabotage.updateOne({ code: s.code }, { $set: s }, { upsert: true });
   }
   console.log(`[seed] ensured ${SABOTAGES.length} sabotages`);
 

@@ -7,6 +7,8 @@ import { initSocket } from "./sockets/socketHandler.js";
 import authRoutes from "./routes/authRoutes.js";
 import gameRoutes from "./routes/gameRoutes.js";
 
+import { autoSeed } from "./utils/autoSeed.js";
+
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL || "*" }));
@@ -30,6 +32,7 @@ const PORT = process.env.PORT || 5000;
 
 async function start() {
   await connectDB();
+  await autoSeed();
   const httpServer = http.createServer(app);
   initSocket(httpServer);
   httpServer.listen(PORT, () => {

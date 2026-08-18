@@ -118,17 +118,30 @@ export async function spin(req, res) {
   ]);
 
   const [theme] = await Theme.aggregate([{ $match: { active: true } }, { $sample: { size: 1 } }]);
-  const [sabotage] = await Sabotage.aggregate([{ $match: { active: true } }, { $sample: { size: 1 } }]);
 
-  if (!theme || !sabotage) {
+  if (!theme) {
     return res.status(500).json({
       error: "NO_POOL",
-      message: "No active themes/sabotages configured. Run the seed script.",
+      message: "No active themes configured. Run the seed script.",
     });
   }
 
-  player.theme = { name: theme.name, description: theme.description, icon: theme.icon };
-  player.sabotage = { title: sabotage.title, description: sabotage.description };
+  // Find the paired sabotage matching the theme's code (or fallback if missing)
+  let sabotage = await Sabotage.findOne({ code: theme.code, active: true });
+  if (!sabotage) {
+    const [randomSabotage] = await Sabotage.aggregate([{ $match: { active: true } }, { $sample: { size: 1 } }]);
+    sabotage = randomSabotage;
+  }
+
+  if (!sabotage) {
+    return res.status(500).json({
+      error: "NO_POOL",
+      message: "No active sabotages configured. Run the seed script.",
+    });
+  }
+
+  player.theme = { code: theme.code, name: theme.name, description: theme.description, icon: theme.icon };
+  player.sabotage = { code: sabotage.code, title: sabotage.title, description: sabotage.description };
   player.hasSpun = true;
   player.spunAt = new Date();
   await player.save();
