@@ -1,7 +1,22 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Users, Sparkles, CheckCircle2, Clock, Search, Download, Play, Square, RotateCcw } from "lucide-react";
+import {
+  Users,
+  Sparkles,
+  CheckCircle2,
+  Clock,
+  Search,
+  Download,
+  Play,
+  Square,
+  RotateCcw,
+  Compass,
+  ShieldAlert,
+  Activity,
+  Layers,
+  Lock,
+} from "lucide-react";
 import ThreeBackground from "../components/ThreeBackground.jsx";
 import Navbar from "../components/Navbar.jsx";
 import GlassCard from "../components/GlassCard.jsx";
@@ -39,27 +54,27 @@ export default function AdminDashboard() {
       const data = await api.listPlayers(game._id, admin.token);
       setPlayers(data.players);
     } catch (err) {
-      push(err.message || "Could not refresh players.", "error");
+      push(err.message || "Failed to retrieve telemetry data.", "error");
     }
   }, [game, admin, push]);
 
-  // Real-time subscription
+  // Real-time Socket.IO subscription
   useEffect(() => {
     if (!game || !admin) return;
     subscribeAdminToGame(admin.token, game._id);
     const socket = getSocket();
 
     const onJoined = (p) => {
-      push(`${p.playerName} entered the arena.`, "info");
+      push(`TEAM CONNECTED // ${p.playerName} joined the room.`, "info");
       refreshPlayers();
     };
-    const onSpinning = (p) => push(`${p.playerName} is spinning...`, "info");
+    const onSpinning = (p) => push(`WHEEL SPIN // ${p.playerName} is spinning wheel...`, "info");
     const onResult = (p) => {
-      push(`${p.playerName} received ${p.theme.name}.`, "success");
+      push(`THEME ASSIGNED // ${p.playerName} received ${p.theme.name}.`, "success");
       refreshPlayers();
     };
     const onLocked = (p) => {
-      push(`${p.playerName} locked their challenge.`, "success");
+      push(`CHALLENGE LOCKED // ${p.playerName} committed build directive.`, "success");
       refreshPlayers();
     };
 
@@ -83,9 +98,9 @@ export default function AdminDashboard() {
       const data = await api.createGame(admin.token);
       setGame(data.game);
       setPlayers([]);
-      push(`Game ${data.game.gameCode} is live.`, "success");
+      push(`NEW EXPEDITION ROOM INITIALIZED // ROOM CODE: ${data.game.gameCode}`, "success");
     } catch (err) {
-      push(err.message || "Could not create game.", "error");
+      push(err.message || "Failed to initialize new expedition room.", "error");
     } finally {
       setCreating(false);
     }
@@ -95,10 +110,10 @@ export default function AdminDashboard() {
     try {
       const data = await api.updateGameStatus(game._id, action, admin.token);
       setGame(data.game);
-      push(`Game ${action === "START" ? "started" : action === "END" ? "ended" : "reset"}.`, "success");
+      push(`CHALLENGE STATUS UPDATED: ${action === "START" ? "ROUND STARTED" : action === "END" ? "CHALLENGE ENDED" : "ROOM RESET"}`, "success");
       if (action === "RESET") setPlayers([]);
     } catch (err) {
-      push(err.message || "Action failed.", "error");
+      push(err.message || "Admin control execution failed.", "error");
     } finally {
       setConfirmAction(null);
     }
@@ -107,8 +122,9 @@ export default function AdminDashboard() {
   const handleExport = async () => {
     try {
       await api.exportResults(game._id, game.gameCode, admin.token);
+      push("EXPEDITION RESULTS CSV EXPORTED", "success");
     } catch {
-      push("Export failed.", "error");
+      push("Export operation failed.", "error");
     }
   };
 
@@ -147,86 +163,122 @@ export default function AdminDashboard() {
 
   return (
     <div className="relative min-h-screen px-6 pb-20 pt-28">
-      <ThreeBackground />
+      <ThreeBackground variant="admin" />
       <Navbar />
 
       <div className="relative z-10 mx-auto max-w-6xl">
-        <div className="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        {/* Island Command Center Title & Quick Actions */}
+        <div className="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-turquoise/25 pb-6">
           <div>
-            <p className="eyebrow">Control Room</p>
-            <h1 className="mt-2 font-display text-2xl sm:text-3xl text-mist text-glow">WEB INCOGNITO</h1>
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-turquoise-bright font-bold">
+              <Compass size={15} className="animate-spin text-sunset-gold" style={{ animationDuration: "16s" }} />
+              <span>ISLAND COMMAND CENTER // LEVEL 5</span>
+            </div>
+            <h1 className="mt-2 font-display text-2xl sm:text-4xl font-black text-white tracking-wide text-glow">
+              WEB INCOGNITO <span className="text-turquoise-glow font-mono text-xl sm:text-2xl">// COMMAND CENTER</span>
+            </h1>
           </div>
+
           {game && (
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {game.status === "WAITING" && (
-                <NeonButton variant="outline" onClick={() => handleStatusAction("START")}>
-                  <Play size={14} /> Start Game
+                <NeonButton variant="emerald" onClick={() => handleStatusAction("START")} className="!text-xs !py-2.5">
+                  <Play size={14} /> START ROUND
                 </NeonButton>
               )}
               {game.status !== "ENDED" && (
-                <NeonButton variant="danger" onClick={() => setConfirmAction("END")}>
-                  <Square size={14} /> End Game
+                <NeonButton variant="danger" onClick={() => setConfirmAction("END")} className="!text-xs !py-2.5">
+                  <Square size={14} /> END CHALLENGE
                 </NeonButton>
               )}
-              <NeonButton variant="ghost" onClick={() => setConfirmAction("RESET")}>
-                <RotateCcw size={14} /> Reset Game
+              <NeonButton variant="ghost" onClick={() => setConfirmAction("RESET")} className="!text-xs !py-2.5">
+                <RotateCcw size={14} /> RESET ROUND
               </NeonButton>
             </div>
           )}
         </div>
 
         {!game ? (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-6 py-20">
-            <p className="text-mist/60 text-sm">No active session. Spin one up to get a game code.</p>
-            <NeonButton onClick={handleCreateGame} disabled={creating}>
-              {creating ? "Creating..." : "Create New Game"}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col items-center gap-6 py-20 text-center"
+          >
+            <div className="flex items-center justify-center w-18 h-18 rounded-2xl bg-turquoise/15 border-2 border-turquoise shadow-glow-turquoise">
+              <Compass size={32} className="text-sunset-gold animate-spin" style={{ animationDuration: "20s" }} />
+            </div>
+            <div>
+              <h2 className="font-display text-2xl font-black text-white">NO ACTIVE CHALLENGE ROOM DEPLOYED</h2>
+              <p className="mt-2 text-ocean-mist/80 text-sm max-w-md">
+                Initialize a new tropical expedition room to generate a room code and monitor live team challenge assignments.
+              </p>
+            </div>
+            <NeonButton variant="primary" onClick={handleCreateGame} disabled={creating} className="!px-9 !py-4 font-black shadow-glow-turquoise">
+              {creating ? "INITIALIZING ROOM..." : "INITIALIZE NEW ROOM"}
             </NeonButton>
           </motion.div>
         ) : (
           <>
+            {/* Room Status & Code */}
             <div className="mb-8 grid gap-6 md:grid-cols-[auto_1fr] items-start">
               <GameCodeCard code={game.gameCode} />
-              <GlassCard className="p-6 h-full flex flex-col justify-center gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] uppercase tracking-widest text-mist/40">Status</span>
-                  <span className="font-display text-sm text-pink-soft">{game.status}</span>
+              <GlassCard glow glowColor="turquoise" className="p-6 h-full flex flex-col justify-center gap-3">
+                <div className="flex items-center justify-between border-b border-turquoise/20 pb-2">
+                  <span className="font-mono text-[11px] uppercase tracking-widest text-ocean-mist/70">
+                    ROOM STATUS
+                  </span>
+                  <span className="font-mono text-xs font-bold text-turquoise-bright bg-turquoise/15 border border-turquoise/40 px-3 py-1 rounded-lg">
+                    {game.status}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Clock size={13} className="text-mist/40" />
-                  <span className="text-xs text-mist/50">
-                    Created {new Date(game.createdAt).toLocaleString()}
+                  <Clock size={14} className="text-sunset-gold" />
+                  <span className="font-mono text-xs text-ocean-mist/80">
+                    ROOM CREATED: {new Date(game.createdAt).toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <ShieldAlert size={14} className="text-coral-bright" />
+                  <span className="font-mono text-xs text-ocean-mist/80">
+                    ACTIVE PROTOCOL: 3D-TROPICAL-CHALLENGE
                   </span>
                 </div>
               </GlassCard>
             </div>
 
+            {/* Live Challenge Stats */}
             <div className="mb-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatsCard label="Total Players" value={stats.total} icon={Users} />
-              <StatsCard label="Spun" value={stats.spun} icon={Sparkles} accent="text-violet" />
-              <StatsCard label="Completed" value={stats.completed} icon={CheckCircle2} accent="text-emerald-300" />
-              <StatsCard label="Waiting" value={stats.waiting} icon={Clock} accent="text-amber-300" />
+              <StatsCard label="PLAYERS" value={stats.total} icon={Users} accent="text-white" glowColor="turquoise" />
+              <StatsCard label="THEMES ASSIGNED" value={stats.spun} icon={Sparkles} accent="text-sunset-gold" glowColor="amber" />
+              <StatsCard label="COMPLETED" value={stats.completed} icon={CheckCircle2} accent="text-palm-bright" glowColor="emerald" />
+              <StatsCard label="WAITING" value={stats.waiting} icon={Clock} accent="text-coral-rose" glowColor="coral" />
             </div>
 
+            {/* Team Monitor & Theme Distribution */}
             <div className="mb-8 grid gap-6 lg:grid-cols-[2fr_1fr]">
-              <GlassCard className="p-6">
+              {/* Team Roster */}
+              <GlassCard glow glowColor="turquoise" className="p-6">
                 <div className="mb-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-                  <p className="eyebrow">Real-Time Monitoring</p>
+                  <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.25em] text-turquoise-bright font-bold">
+                    <Activity size={14} />
+                    <span>TEAM MONITOR</span>
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     <div className="relative">
-                      <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-mist/30" />
+                      <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-ocean-mist/50" />
                       <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search player..."
-                        className="rounded-full border border-line bg-void/60 py-2 pl-8 pr-3 text-xs text-mist outline-none focus:border-pink/50 placeholder:text-mist/25"
+                        placeholder="Filter team..."
+                        className="rounded-lg border border-turquoise/30 bg-ocean-abyssal/80 py-2 pl-8 pr-3 font-mono text-xs text-white outline-none focus:border-turquoise-glow placeholder:text-ocean-mist/30"
                       />
                     </div>
                     <select
                       value={themeFilter}
                       onChange={(e) => setThemeFilter(e.target.value)}
-                      className="rounded-full border border-line bg-void/60 px-3 py-2 text-xs text-mist outline-none focus:border-pink/50"
+                      className="rounded-lg border border-turquoise/30 bg-ocean-abyssal/80 px-3 py-2 font-mono text-xs text-white outline-none focus:border-turquoise-glow"
                     >
-                      <option value="ALL">All Themes</option>
+                      <option value="ALL">ALL THEMES</option>
                       {themeOptions.map((t) => (
                         <option key={t} value={t}>{t}</option>
                       ))}
@@ -234,22 +286,23 @@ export default function AdminDashboard() {
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
-                      className="rounded-full border border-line bg-void/60 px-3 py-2 text-xs text-mist outline-none focus:border-pink/50"
+                      className="rounded-lg border border-turquoise/30 bg-ocean-abyssal/80 px-3 py-2 font-mono text-xs text-white outline-none focus:border-turquoise-glow"
                     >
-                      <option value="ALL">All Statuses</option>
-                      <option value="WAITING">Waiting</option>
-                      <option value="SPUN">Spun</option>
-                      <option value="COMPLETED">Completed</option>
+                      <option value="ALL">ALL STATUSES</option>
+                      <option value="WAITING">WAITING</option>
+                      <option value="SPUN">SPUN</option>
+                      <option value="COMPLETED">LOCKED</option>
                     </select>
-                    <NeonButton variant="outline" onClick={handleExport} className="!px-4 !py-2 !text-[11px]">
-                      <Download size={13} /> Export
+                    <NeonButton variant="outline" onClick={handleExport} className="!px-3.5 !py-2 !text-[11px] font-mono">
+                      <Download size={13} /> EXPORT CSV
                     </NeonButton>
                   </div>
                 </div>
                 <PlayerTable players={filteredPlayers} />
               </GlassCard>
 
-              <GlassCard className="p-6">
+              {/* Theme Frequency Intelligence */}
+              <GlassCard glow glowColor="turquoise" className="p-6">
                 <ThemeChart data={themeDistribution} />
               </GlassCard>
             </div>
@@ -259,16 +312,17 @@ export default function AdminDashboard() {
 
       <ConfirmDialog
         open={!!confirmAction}
-        title={confirmAction === "END" ? "End This Game?" : "Reset This Game?"}
+        title={confirmAction === "END" ? "END ACTIVE CHALLENGE?" : "RESET ROOM DATA?"}
         description={
           confirmAction === "END"
-            ? "Players will no longer be able to join or spin. This cannot be undone."
-            : "This clears all players and results for this session. This cannot be undone."
+            ? "End the challenge for all active teams. No new themes can be spun. This action cannot be undone."
+            : "Reset all authenticated teams and challenge records for this room. This cannot be undone."
         }
-        confirmLabel={confirmAction === "END" ? "End Game" : "Reset Game"}
+        confirmLabel={confirmAction === "END" ? "END CHALLENGE" : "RESET ROOM"}
         onConfirm={() => handleStatusAction(confirmAction)}
         onCancel={() => setConfirmAction(null)}
       />
     </div>
   );
 }
+

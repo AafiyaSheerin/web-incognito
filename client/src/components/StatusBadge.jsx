@@ -1,18 +1,20 @@
 const STYLES = {
-  WAITING: "text-amber-300 border-amber-400/40 bg-amber-400/10",
-  ACTIVE: "text-pink-soft border-pink/40 bg-pink/10",
-  COMPLETED: "text-emerald-300 border-emerald-400/40 bg-emerald-400/10",
-  ENDED: "text-mist/50 border-line bg-white/5",
-  Spun: "text-violet border-violet/40 bg-violet/10",
-  Locked: "text-emerald-300 border-emerald-400/40 bg-emerald-400/10",
-  Pending: "text-mist/50 border-line bg-white/5",
+  WAITING: "text-sunset-gold border-sunset-gold/40 bg-sunset-gold/10",
+  ACTIVE: "text-turquoise-bright border-turquoise/40 bg-turquoise/10",
+  COMPLETED: "text-palm-bright border-palm/40 bg-palm/15 shadow-glow-palm",
+  ENDED: "text-ocean-mist/50 border-turquoise/20 bg-white/5",
+  Spun: "text-turquoise-bright border-turquoise/40 bg-turquoise/10",
+  Locked: "text-sunset-gold border-sunset-gold/40 bg-sunset-gold/15 shadow-glow-gold",
+  Pending: "text-ocean-mist/50 border-turquoise/20 bg-white/5",
 };
 
 export default function StatusBadge({ status }) {
   const style = STYLES[status] || STYLES.Pending;
   return (
-    <span className={`inline-flex items-center rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-wider ${style}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider ${style}`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
       {status}
     </span>
   );
 }
+

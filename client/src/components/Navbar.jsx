@@ -1,33 +1,42 @@
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, ShieldCheck, Compass } from "lucide-react";
+import { LogOut, ShieldAlert } from "lucide-react";
 import { useGame } from "../context/GameContext.jsx";
+import TeFitiSymbol from "./TeFitiSymbol.jsx";
 
 export default function Navbar() {
   const { admin, logoutAdmin } = useGame();
   const navigate = useNavigate();
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 border-b border-turquoise/20 bg-[#04151F]/70 backdrop-blur-md">
+    <header className="fixed top-0 left-0 right-0 z-40 border-b border-turquoise/20 bg-ocean-abyssal/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <Link to="/" className="flex items-center gap-3 font-display text-lg tracking-[0.25em] text-mist hover:text-turquoise transition-colors">
-          <img src="/te-fiti.png" alt="Te Fiti" className="w-7 h-7 object-contain" />
-          WEB<span className="text-turquoise text-glow">INCOGNITO</span>
+        <Link
+          to="/"
+          className="flex items-center gap-3 font-display text-base sm:text-lg tracking-[0.25em] text-white hover:text-turquoise-glow transition-colors"
+        >
+          {/* Sacred Heart of Te Fiti Polynesian Insignia */}
+          <div className="flex items-center justify-center w-8 h-8 rounded-lg border border-emerald-400/50 bg-emerald-500/15 shadow-[0_0_12px_rgba(16,185,129,0.4)]">
+            <TeFitiSymbol size={22} />
+          </div>
+          <span className="font-black">
+            WEB <span className="text-turquoise-glow text-glow-turquoise">INCOGNITO</span>
+          </span>
         </Link>
 
         {admin && (
           <div className="flex items-center gap-4">
-            <span className="hidden sm:flex items-center gap-2 font-mono text-xs text-mist/70">
-              <ShieldCheck size={14} className="text-turquoise" />
-              {admin.username}
+            <span className="hidden sm:flex items-center gap-2 font-mono text-xs text-ocean-mist/70">
+              <ShieldAlert size={14} className="text-palm-bright" />
+              COMMANDER: <span className="text-white font-bold">{admin.username}</span>
             </span>
             <button
               onClick={() => {
                 logoutAdmin();
                 navigate("/admin/login");
               }}
-              className="flex items-center gap-2 rounded-full border border-turquoise/30 px-4 py-2 font-mono text-xs uppercase tracking-wider text-mist/80 hover:border-turquoise hover:text-turquoise transition-colors"
+              className="flex items-center gap-2 rounded-lg border border-turquoise/30 px-4 py-2 font-mono text-xs uppercase tracking-wider text-ocean-mist/80 hover:border-coral hover:text-coral transition-colors"
             >
-              <LogOut size={14} /> Logout
+              <LogOut size={14} /> Disconnect
             </button>
           </div>
         )}
@@ -35,4 +44,5 @@ export default function Navbar() {
     </header>
   );
 }
+
 

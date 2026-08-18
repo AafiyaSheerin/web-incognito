@@ -1,38 +1,86 @@
 import * as Icons from "lucide-react";
-import GlassCard from "./GlassCard.jsx";
+import { Lock, Sparkles, Compass } from "lucide-react";
 
 export default function ResultCard({ playerName, theme, sabotage, locked }) {
   const ThemeIcon = Icons[theme?.icon] || Icons.Sparkles;
 
   return (
-    <GlassCard glow className="w-full max-w-xl mx-auto p-8">
-      <p className="eyebrow text-center mb-2">Your Web Incognito Challenge</p>
+    <div className="relative w-full max-w-xl mx-auto rounded-2xl border-2 border-turquoise/40 bg-[#071626]/90 p-8 sm:p-10 shadow-[0_16px_50px_rgba(0,0,0,0.85)] overflow-hidden backdrop-blur-xl">
+      {/* Polynesian Corner Notches */}
+      <span className="absolute top-2 left-2 w-3.5 h-3.5 border-t-2 border-l-2 border-sunset-gold pointer-events-none" />
+      <span className="absolute top-2 right-2 w-3.5 h-3.5 border-t-2 border-r-2 border-sunset-gold pointer-events-none" />
+      <span className="absolute bottom-2 left-2 w-3.5 h-3.5 border-b-2 border-l-2 border-sunset-gold pointer-events-none" />
+      <span className="absolute bottom-2 right-2 w-3.5 h-3.5 border-b-2 border-r-2 border-sunset-gold pointer-events-none" />
 
-      <div className="mt-6 grid gap-6 sm:grid-cols-3 text-center">
-        <div>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-mist/40">Player</span>
-          <p className="mt-1 font-display text-sm text-mist">{playerName}</p>
-        </div>
-        <div className="border-t sm:border-t-0 sm:border-l sm:border-r border-line pt-4 sm:pt-0 sm:px-4">
-          <ThemeIcon className="mx-auto mb-2 text-pink-soft" size={20} />
-          <span className="font-mono text-[10px] uppercase tracking-widest text-mist/40">Theme</span>
-          <p className="mt-1 font-display text-sm text-mist">{theme?.name}</p>
-        </div>
-        <div className="border-t sm:border-t-0 pt-4 sm:pt-0">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-mist/40">Sabotage</span>
-          <p className="mt-1 font-display text-sm text-pink-soft">{sabotage?.title}</p>
+      {/* Tropical Island Watermark */}
+      <div className="absolute right-6 top-8 rotate-12 pointer-events-none select-none opacity-15">
+        <div className="border-4 border-sunset-gold px-4 py-2 font-display text-2xl font-black tracking-widest text-sunset-gold uppercase">
+          CHALLENGE LOCKED
         </div>
       </div>
 
-      <p className="mt-6 text-center text-sm text-mist/60">{sabotage?.description}</p>
+      {/* Challenge Header */}
+      <div className="border-b border-turquoise/25 pb-4 mb-6 text-center">
+        <h2 className="font-display text-2xl sm:text-3xl font-black text-white tracking-wide text-glow">
+          YOUR CHALLENGE
+        </h2>
+      </div>
 
-      {locked && (
-        <div className="mt-6 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 font-mono text-xs uppercase tracking-widest text-emerald-300">
-            <Icons.Lock size={13} /> Challenge Locked
+      {/* Parameter Grid */}
+      <div className="grid gap-5 sm:grid-cols-3">
+        {/* Team Name */}
+        <div className="rounded-xl border border-turquoise/20 bg-ocean-abyssal/70 p-4">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-ocean-mist/70">
+            TEAM NAME
+          </span>
+          <p className="mt-1 font-mono text-base font-bold text-white truncate">{playerName}</p>
+        </div>
+
+        {/* Assigned Theme */}
+        <div className="rounded-xl border border-turquoise/20 bg-ocean-abyssal/70 p-4">
+          <div className="flex items-center gap-1.5">
+            <ThemeIcon size={14} className="text-turquoise-bright" />
+            <span className="font-mono text-[10px] uppercase tracking-widest text-ocean-mist/70">
+              THEME
+            </span>
+          </div>
+          <p className="mt-1 font-display text-sm font-bold text-white tracking-wider truncate">{theme?.name}</p>
+          <p className="mt-1 text-[11px] text-ocean-mist/80 line-clamp-2">{theme?.description}</p>
+        </div>
+
+        {/* Sabotage Directive */}
+        <div className="rounded-xl border border-coral/40 bg-coral/10 p-4">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-coral font-bold">
+            SABOTAGE
+          </span>
+          <p className="mt-1 font-display text-sm font-bold text-coral tracking-wider truncate">
+            {sabotage?.title}
+          </p>
+          <p className="mt-1 text-[11px] text-ocean-mist/80 line-clamp-2">{sabotage?.description}</p>
+        </div>
+      </div>
+
+      {/* Sabotage Full Rule Specification */}
+      <div className="mt-6 rounded-xl border border-turquoise/20 bg-ocean-abyssal/80 p-5">
+        <div className="mb-2">
+          <span className="font-mono text-[11px] uppercase tracking-widest text-coral font-bold">
+            SABOTAGE RULE SPECIFICATION
           </span>
         </div>
+        <p className="font-body text-sm sm:text-base text-ocean-mist leading-relaxed font-medium">
+          {sabotage?.description}
+        </p>
+      </div>
+
+      {/* Lock Confirmation Stamp */}
+      {locked && (
+        <div className="mt-8 flex items-center justify-center">
+          <div className="inline-flex items-center gap-2.5 rounded-xl border-2 border-sunset-gold bg-sunset-gold/15 px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.25em] text-sunset-gold shadow-glow-gold">
+            <Lock size={15} /> STATUS: CHALLENGE LOCKED
+          </div>
+        </div>
       )}
-    </GlassCard>
+    </div>
   );
 }
+

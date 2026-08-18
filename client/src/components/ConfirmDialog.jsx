@@ -1,34 +1,43 @@
 import { AnimatePresence, motion } from "framer-motion";
 import GlassCard from "./GlassCard.jsx";
 import NeonButton from "./NeonButton.jsx";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ShieldAlert } from "lucide-react";
 
 export default function ConfirmDialog({ open, title, description, confirmLabel = "CONFIRM", onConfirm, onCancel }) {
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-void/80 backdrop-blur-sm px-4"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-ocean-abyssal/85 backdrop-blur-md px-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onCancel}
         >
           <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
+            initial={{ scale: 0.92, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
+            exit={{ scale: 0.92, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md"
           >
-            <GlassCard glow className="max-w-sm p-6">
-              <div className="flex items-center gap-3 mb-3">
-                <AlertTriangle className="text-pink-soft" size={20} />
-                <h3 className="font-display text-sm uppercase tracking-wider">{title}</h3>
+            <GlassCard glow glowColor="coral" className="p-7 border-coral/50">
+              <div className="flex items-center gap-3 mb-4 text-coral-rose">
+                <ShieldAlert size={24} />
+                <h3 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-white">
+                  {title}
+                </h3>
               </div>
-              <p className="text-sm text-mist/70 mb-6">{description}</p>
-              <div className="flex justify-end gap-3">
-                <NeonButton variant="ghost" onClick={onCancel}>Cancel</NeonButton>
-                <NeonButton variant="danger" onClick={onConfirm}>{confirmLabel}</NeonButton>
+              <p className="font-body text-sm text-ocean-mist/85 mb-6 leading-relaxed">
+                {description}
+              </p>
+              <div className="flex justify-end gap-3 font-mono">
+                <NeonButton variant="ghost" onClick={onCancel} className="!text-xs">
+                  ABORT
+                </NeonButton>
+                <NeonButton variant="danger" onClick={onConfirm} className="!text-xs font-bold">
+                  {confirmLabel}
+                </NeonButton>
               </div>
             </GlassCard>
           </motion.div>
@@ -37,3 +46,4 @@ export default function ConfirmDialog({ open, title, description, confirmLabel =
     </AnimatePresence>
   );
 }
+

@@ -1,15 +1,7 @@
 import React from "react";
 import * as LucideIcons from "lucide-react";
 
-// Determine high-contrast text color based on slice background
-function getTextColor(bgColor) {
-  if (bgColor === "#F5F3FF" || bgColor === "#FF7AC1") {
-    return "#0F172A"; // Dark slate navy for light slices
-  }
-  return "#FFFFFF"; // Crisp white for dark slices
-}
-
-// Clean labels so every theme fits perfectly on a single line without truncation
+// Clean display labels so every theme fits cleanly without truncation
 function getCleanLabel(name) {
   if (name === "EDITORIAL / MAGAZINE") return "EDITORIAL";
   if (name === "PLAYFUL / CARTOON") return "PLAYFUL";
@@ -19,8 +11,7 @@ function getCleanLabel(name) {
   return name;
 }
 
-// Renders one pie-slice <g> for the SpinWheel SVG.
-export default function WheelSegment({ index, total, radius, color, label, iconName, center }) {
+export default function WheelSegment({ index, total, radius, color, label, iconName, center, textColor = "#FFFFFF" }) {
   const anglePer = 360 / total;
   const startAngle = index * anglePer;
   const endAngle = startAngle + anglePer;
@@ -37,7 +28,7 @@ export default function WheelSegment({ index, total, radius, color, label, iconN
   const largeArc = anglePer > 180 ? 1 : 0;
   const path = `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
 
-  // Spoke rotation angle with smart 180° flip for lower half
+  // Spoke rotation angle with 180° flip for readable orientation on lower half
   const isBottomHalf = midAngle > 90 && midAngle < 270;
   const textRotation = isBottomHalf ? midAngle + 90 : midAngle - 90;
 
@@ -46,21 +37,32 @@ export default function WheelSegment({ index, total, radius, color, label, iconN
   const [lx, ly] = toXY(midAngle, textRadius);
 
   // Icon position near outer rim
-  const iconRadius = radius * 0.84;
+  const iconRadius = radius * 0.82;
   const [ix, iy] = toXY(midAngle, iconRadius);
 
-  const textColor = getTextColor(color);
   const IconComponent = iconName && LucideIcons[iconName] ? LucideIcons[iconName] : null;
   const displayText = getCleanLabel(label);
 
+  const isLightText = textColor === "#FFFFFF" || textColor === "#F8FAFC";
+
   return (
-    <g className="select-none">
-      {/* Slice Background */}
+    <g className="select-none transition-opacity duration-300">
+      {/* Slice Background with dark border line */}
       <path
         d={path}
         fill={color}
-        stroke="#05030A"
-        strokeWidth="1.5"
+        stroke="#040B14"
+        strokeWidth="1.8"
+      />
+
+      {/* Spoke Polynesian wave subtle dividing line */}
+      <line
+        x1={center}
+        y1={center}
+        x2={x1}
+        y2={y1}
+        stroke="rgba(255,255,255,0.22)"
+        strokeWidth="1"
       />
 
       {/* Theme Icon near outer rim */}
@@ -69,30 +71,30 @@ export default function WheelSegment({ index, total, radius, color, label, iconN
           <IconComponent
             size={14}
             color={textColor}
-            strokeWidth={2.2}
+            strokeWidth={2.4}
             style={{
-              filter: textColor === "#FFFFFF"
-                ? "drop-shadow(0px 1px 2px rgba(0,0,0,0.8))"
-                : "drop-shadow(0px 1px 1px rgba(255,255,255,0.7))"
+              filter: isLightText
+                ? "drop-shadow(0px 1px 3px rgba(0,0,0,0.95))"
+                : "drop-shadow(0px 1px 2px rgba(255,255,255,0.9))"
             }}
           />
         </g>
       )}
 
-      {/* Single-line Spoke Text (Never truncated, high contrast, right-side up) */}
+      {/* Spoke Text */}
       <g transform={`translate(${lx}, ${ly}) rotate(${textRotation})`}>
         <text
           textAnchor="middle"
           dominantBaseline="central"
           fill={textColor}
           fontSize="9.5"
-          fontFamily="Space Grotesk, system-ui, sans-serif"
-          fontWeight="700"
-          letterSpacing="0.4"
+          fontFamily="Space Grotesk, Outfit, sans-serif"
+          fontWeight="800"
+          letterSpacing="0.5"
           style={{
-            filter: textColor === "#FFFFFF"
-              ? "drop-shadow(0px 1px 3px rgba(0,0,0,0.9))"
-              : "drop-shadow(0px 1px 2px rgba(255,255,255,0.8))"
+            filter: isLightText
+              ? "drop-shadow(0px 1px 3px rgba(0,0,0,0.95)) drop-shadow(0px 0px 4px rgba(0,0,0,0.85))"
+              : "drop-shadow(0px 1px 2px rgba(255,255,255,0.9))"
           }}
         >
           {displayText}
@@ -101,6 +103,3 @@ export default function WheelSegment({ index, total, radius, color, label, iconN
     </g>
   );
 }
-
-
-

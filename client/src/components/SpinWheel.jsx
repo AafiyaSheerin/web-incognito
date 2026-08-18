@@ -2,171 +2,245 @@ import { useState, useMemo, useRef } from "react";
 import { motion as m } from "framer-motion";
 import WheelSegment from "./WheelSegment.jsx";
 import NeonButton from "./NeonButton.jsx";
+import TeFitiSymbol from "./TeFitiSymbol.jsx";
 import { THEMES } from "../utils/themes.js";
+import { Sparkles } from "lucide-react";
 
-// Moana Polynesian Ocean Palette
-const PALETTE = [
-  "#00D2B8", // Te Fiti Emerald Teal
-  "#F8FAFC", // Sand Shell White
-  "#FB8500", // Coral Sunset Amber
-  "#0096C7", // Motunui Ocean Blue
-  "#10B981", // Palm Leaf Green
-  "#FF70A6", // Hibiscus Coral Pink
-  "#FFB703", // Maui Sun Gold
-  "#03045E", // Deep Trench Dark Navy
-  "#00F5D4", // Bright Aqua
-  "#E11D48", // Moana Wayfinder Crimson
-  "#0284C7", // Island Lagoon Blue
-  "#F59E0B", // Golden Sand
-  "#047857", // Emerald Island
-  "#EC4899", // Tropical Pink
-  "#00D2B8", // Te Fiti Teal
-];
-
-const SIZE = 420;
+const SIZE = 440;
 const RADIUS = SIZE / 2;
-const SEGMENT_COUNT = THEMES.length;
+const SEGMENT_COUNT = THEMES.length; // Exactly 15 themes
 const ANGLE_PER = 360 / SEGMENT_COUNT;
 
 export default function SpinWheel({ onRequestSpin, onLanded, disabled }) {
   const [rotation, setRotation] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [burst, setBurst] = useState(false);
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [spinStage, setSpinStage] = useState("IDLE"); // "IDLE" | "ACCEL" | "FAST" | "DECEL" | "LOCKED"
+  const [pointerBounce, setPointerBounce] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [sparks, setSparks] = useState([]);
   const lockedRef = useRef(false);
+  const containerRef = useRef(null);
 
-  const segments = useMemo(
-    () => THEMES.map((t, i) => ({ ...t, color: PALETTE[i % PALETTE.length] })),
-    []
-  );
+  const segments = useMemo(() => THEMES, []);
+
+  // Desktop Mouse Parallax & 3D Tilt
+  const handleMouseMove = (e) => {
+    if (!containerRef.current || isSpinning) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ x: x * 12, y: -y * 12 });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt({ x: 0, y: 0 });
+  };
+
+  const triggerSparks = () => {
+    const newSparks = Array.from({ length: 28 }).map((_, i) => {
+      const angle = (i / 28) * 360 + (Math.random() * 20 - 10);
+      const dist = 140 + Math.random() * 90;
+      const colors = ["#00F5D4", "#FF7A00", "#FF5E7E", "#FBBF24", "#38BDF8", "#FFFFFF"];
+      return {
+        id: Date.now() + i,
+        x: Math.cos((angle * Math.PI) / 180) * dist,
+        y: Math.sin((angle * Math.PI) / 180) * dist,
+        color: colors[i % colors.length],
+        size: 3 + Math.random() * 4,
+      };
+    });
+    setSparks(newSparks);
+    setTimeout(() => setSparks([]), 1300);
+  };
 
   const handleSpinClick = async () => {
-    if (isAnimating || disabled || lockedRef.current) return;
+    if (isSpinning || disabled || lockedRef.current) return;
     lockedRef.current = true;
-    setIsAnimating(true);
-    setBurst(false);
+    setIsSpinning(true);
+    setSpinStage("ACCEL");
+    triggerSparks();
 
     try {
       const winningThemeName = await onRequestSpin();
       const winningIndex = THEMES.findIndex((t) => t.name === winningThemeName);
       const targetIndex = winningIndex >= 0 ? winningIndex : 0;
 
+      // Pointer is at top center (270 degrees / -90 degrees in standard SVG)
       const segmentMid = targetIndex * ANGLE_PER + ANGLE_PER / 2;
-      const fullSpins = 5 * 360;
-      const finalRotation = fullSpins + (360 - segmentMid);
+      const fullSpins = 6 * 360;
+      const targetRotation = fullSpins + (360 - segmentMid);
 
-      setRotation((prev) => prev + finalRotation);
+      // Pointer tick simulation during spin
+      const tickInterval = setInterval(() => {
+        setPointerBounce((p) => !p);
+      }, 130);
+
+      setTimeout(() => setSpinStage("FAST"), 700);
+      setTimeout(() => setSpinStage("DECEL"), 2700);
+
+      setRotation((prev) => prev + targetRotation);
 
       setTimeout(() => {
-        setIsAnimating(false);
-        setBurst(true);
+        clearInterval(tickInterval);
+        setSpinStage("LOCKED");
+        setIsSpinning(false);
+        triggerSparks();
         onLanded?.(winningThemeName);
-      }, 4200);
+      }, 4500);
     } catch (err) {
-      setIsAnimating(false);
+      setIsSpinning(false);
       lockedRef.current = false;
+      setSpinStage("IDLE");
     }
   };
 
   return (
-    <div className="relative flex flex-col items-center">
-      {/* Wayfinder Golden Needle Pointer */}
-      <div className="relative z-20 -mb-4 drop-shadow-[0_4px_14px_rgba(0,210,184,0.8)]">
-        <svg width="40" height="34" viewBox="0 0 40 34">
-          <path d="M20 34 L3 3 C3 3 10 0 20 0 C30 0 37 3 37 3 Z" fill="#FFB703" stroke="#00D2B8" strokeWidth="2" />
-          <circle cx="20" cy="8" r="4" fill="#00D2B8" stroke="#FFF" strokeWidth="1" />
-        </svg>
+    <div
+      ref={containerRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className="relative flex flex-col items-center select-none [perspective:1200px]"
+    >
+      {/* Primary Action Button PLACED AT THE TOP OF THE WHEEL */}
+      <div className="mb-8 z-30">
+        <NeonButton
+          variant="primary"
+          className="!px-12 !py-4 !text-base shadow-glow-turquoise font-black tracking-[0.25em]"
+          onClick={handleSpinClick}
+          disabled={isSpinning || disabled}
+        >
+          <Sparkles size={18} className="text-white animate-pulse" />
+          {disabled ? "CHALLENGE LOCKED" : isSpinning ? "DISCOVERING THEME..." : "SPIN WHEEL"}
+        </NeonButton>
       </div>
 
-      <div className="relative" style={{ width: SIZE, height: SIZE }}>
-        {/* Te Fiti glowing ocean aura */}
-        <div className="absolute -inset-5 rounded-full bg-gradient-to-r from-turquoise/30 via-ocean/30 to-gold/25 blur-3xl animate-flicker" />
+      {/* Tropical Shell / Jade Pointer (Top Center) */}
+      <div className="relative z-30 -mb-5 flex flex-col items-center">
+        <m.div
+          animate={pointerBounce ? { y: [-3, 0], scale: [1.12, 1] } : { y: 0, scale: 1 }}
+          transition={{ duration: 0.12 }}
+          className="drop-shadow-[0_4px_16px_rgba(6,182,212,0.9)]"
+        >
+          <svg width="44" height="40" viewBox="0 0 44 40">
+            {/* Shell-carved pointer with gold border */}
+            <path
+              d="M22 40 L2 6 C2 6 11 0 22 0 C33 0 42 6 42 6 Z"
+              fill="#06B6D4"
+              stroke="#FBBF24"
+              strokeWidth="2.5"
+            />
+            {/* Inner Pearl Gem */}
+            <circle cx="22" cy="12" r="5" fill="#FFFFFF" />
+            <circle cx="22" cy="12" r="2.5" fill="#0E7490" />
+          </svg>
+        </m.div>
+      </div>
 
+      {/* 3D Wheel Assembly Container with Mouse Parallax Tilt */}
+      <m.div
+        animate={{ rotateX: tilt.y, rotateY: tilt.x }}
+        transition={{ type: "spring", stiffness: 200, damping: 25 }}
+        className="relative"
+        style={{ width: SIZE, height: SIZE }}
+      >
+        {/* Layer 1: Ambient Tropical Ocean Bioluminescent Aura */}
+        <div className="absolute -inset-6 rounded-full bg-gradient-to-r from-turquoise/30 via-sunset/25 to-coral/30 blur-3xl animate-pulseGlow" />
+
+        {/* Layer 2: Outer Carved Volcanic Stone Artifact Ring with 15 Gold Pearls */}
+        <div className="absolute -inset-4 rounded-full border-4 border-turquoise-deep/60 bg-gradient-to-b from-[#2B1B17] via-[#1A1215] to-[#0A0D14] shadow-[0_14px_45px_rgba(0,0,0,0.9),inset_0_2px_6px_rgba(255,255,255,0.2)]">
+          {/* 15 Polynesian Carved Notch Markers around rim */}
+          {Array.from({ length: 15 }).map((_, i) => {
+            const angle = (i / 15) * 360;
+            const rad = (Math.PI / 180) * (angle - 90);
+            const offset = SIZE / 2 + 10;
+            const px = SIZE / 2 + offset * Math.cos(rad) - 4;
+            const py = SIZE / 2 + offset * Math.sin(rad) - 4;
+            return (
+              <span
+                key={i}
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#FBBF24] border border-[#040B14] shadow-[0_0_8px_rgba(251,191,36,0.8)]"
+                style={{ left: px, top: py }}
+              />
+            );
+          })}
+        </div>
+
+        {/* Layer 3: Rotating SVG Wheel with 15 Unique Colors */}
         <m.svg
           width={SIZE}
           height={SIZE}
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           animate={{ rotate: rotation }}
-          transition={{ duration: 4.2, ease: [0.12, 0.67, 0.2, 1] }}
-          className="relative z-10 rounded-full border-4 border-turquoise/70 shadow-[0_0_36px_rgba(0,210,184,0.5)]"
+          transition={{ duration: 4.5, ease: [0.15, 0.85, 0.25, 1] }}
+          className="relative z-10 rounded-full border-2 border-turquoise-glow/70 shadow-[0_0_35px_rgba(0,0,0,0.85)]"
         >
           {segments.map((seg, i) => (
             <WheelSegment
               key={seg.code}
               index={i}
               total={SEGMENT_COUNT}
-              radius={RADIUS - 4}
+              radius={RADIUS - 6}
               color={seg.color}
+              textColor={seg.textColor}
               label={seg.name}
               iconName={seg.icon}
               center={RADIUS}
             />
           ))}
 
-          {/* Golden Pearl Rim Pegs */}
+          {/* Golden Pearl Spoke Pegs */}
           {segments.map((_, i) => {
             const pegAngle = i * ANGLE_PER;
             const rad = (Math.PI / 180) * (pegAngle - 90);
-            const px = RADIUS + (RADIUS - 8) * Math.cos(rad);
-            const py = RADIUS + (RADIUS - 8) * Math.sin(rad);
+            const px = RADIUS + (RADIUS - 12) * Math.cos(rad);
+            const py = RADIUS + (RADIUS - 12) * Math.sin(rad);
             return (
               <circle
                 key={i}
                 cx={px}
                 cy={py}
                 r="3.5"
-                fill="#FFB703"
-                stroke="#04151F"
-                strokeWidth="1.2"
+                fill="#FFFFFF"
+                stroke="#040B14"
+                strokeWidth="1.5"
               />
             );
           })}
 
-          <circle cx={RADIUS} cy={RADIUS} r={36} fill="#04151F" stroke="#00D2B8" strokeWidth="3" />
+          {/* Inner Golden Hub Ring */}
+          <circle cx={RADIUS} cy={RADIUS} r={38} fill="#07172C" stroke="#FBBF24" strokeWidth="3" />
         </m.svg>
 
-        {/* Heart of Te Fiti Hub Badge */}
+        {/* Layer 4: Central Te Fiti Sacred Heart Rotating Hub */}
         <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
-          <div className="flex items-center justify-center w-16 h-16 rounded-full bg-[#04151F] border-2 border-turquoise shadow-[0_0_20px_rgba(0,210,184,0.7)] overflow-hidden">
-            <img src="/te-fiti.png" alt="Heart of Te Fiti" className="w-12 h-12 object-contain animate-pulse" />
+          <div className="flex items-center justify-center w-16 h-16 rounded-full bg-ocean-deep border-2 border-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.9)]">
+            <TeFitiSymbol size={32} spinSpeed={14} />
           </div>
         </div>
 
-        {/* Bioluminescent Ocean Burst on landing */}
-        {burst && (
-          <m.div
-            className="absolute inset-0 z-30 pointer-events-none"
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 0 }}
-            transition={{ duration: 1.2 }}
-          >
-            {Array.from({ length: 22 }).map((_, i) => {
-              const angle = (i / 22) * 360;
-              const dist = 160 + Math.random() * 60;
-              const x = Math.cos((angle * Math.PI) / 180) * dist;
-              const y = Math.sin((angle * Math.PI) / 180) * dist;
-              const isGold = i % 2 === 0;
-              return (
-                <m.span
-                  key={i}
-                  className={`absolute left-1/2 top-1/2 h-2 w-2 rounded-full ${isGold ? "bg-gold" : "bg-turquoise"}`}
-                  initial={{ x: 0, y: 0, opacity: 1 }}
-                  animate={{ x, y, opacity: 0 }}
-                  transition={{ duration: 1.2, ease: "easeOut" }}
-                />
-              );
-            })}
-          </m.div>
+        {/* Layer 5: Dynamic Sparkle Particles on Spin & Land */}
+        {sparks.length > 0 && (
+          <div className="absolute inset-0 z-30 pointer-events-none">
+            {sparks.map((s) => (
+              <m.span
+                key={s.id}
+                className="absolute left-1/2 top-1/2 rounded-full"
+                style={{
+                  width: s.size,
+                  height: s.size,
+                  backgroundColor: s.color,
+                  boxShadow: `0 0 10px ${s.color}, 0 0 3px #FFFFFF`,
+                }}
+                initial={{ x: 0, y: 0, opacity: 1, scale: 0.4 }}
+                animate={{ x: s.x, y: s.y, opacity: 0, scale: 1.3 }}
+                transition={{ duration: 1.1, ease: "easeOut" }}
+              />
+            ))}
+          </div>
         )}
-      </div>
-
-      <NeonButton
-        className="mt-8 shadow-[0_0_24px_rgba(0,210,184,0.4)]"
-        onClick={handleSpinClick}
-        disabled={isAnimating || disabled}
-      >
-        {disabled ? "Already Spun" : isAnimating ? "Spinning..." : "Spin The Wheel"}
-      </NeonButton>
+      </m.div>
     </div>
   );
 }
+
 
