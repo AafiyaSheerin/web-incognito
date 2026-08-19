@@ -77,6 +77,8 @@ export async function joinGame(req, res) {
     gameCode: game.gameCode,
     hasSpun: player.hasSpun,
     resultLocked: player.resultLocked,
+    theme: player.theme?.name ? player.theme : null,
+    sabotage: player.sabotage?.title ? player.sabotage : null,
   });
 }
 
@@ -197,6 +199,27 @@ export async function lockResult(req, res) {
   });
 
   res.json({ resultLocked: true, completedAt: player.completedAt });
+}
+
+// POST /api/games/:gameId/players/:playerId/lock (admin)
+export async function adminLockPlayer(req, res) {
+  const { gameId, playerId } = req.params;
+  const game = await Game.findById(gameId);
+  if (!game) return res.status(404).json({ error: "NOT_FOUND", message: "Game not found." });
+
+  const player = await Player.findOne({ _id: playerId, gameId: game._id });
+  if (!player) return res.status(404).json({ error: "NOT_FOUND", message: "Player not found." });
+
+  player.resultLocked = true;
+  player.completedAt = player.completedAt || new Date();
+  await player.save();
+
+  getIO()?.to(`admin:${game._id}`).emit("playerLocked", {
+    playerId: player._id,
+    playerName: player.playerName,
+  });
+
+  res.json({ player });
 }
 
 // GET /api/games/:gameId/players  (admin)

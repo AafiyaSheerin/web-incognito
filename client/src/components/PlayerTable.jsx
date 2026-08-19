@@ -1,11 +1,12 @@
 import StatusBadge from "./StatusBadge.jsx";
+import { Lock } from "lucide-react";
 
 function formatTime(dateStr) {
   if (!dateStr) return "—";
   return new Date(dateStr).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-export default function PlayerTable({ players }) {
+export default function PlayerTable({ players, onLockPlayer }) {
   if (!players || players.length === 0) {
     return (
       <div className="py-12 text-center">
@@ -28,6 +29,7 @@ export default function PlayerTable({ players }) {
             <th className="py-3 pr-4">SPIN STATUS</th>
             <th className="py-3 pr-4">CHALLENGE</th>
             <th className="py-3 pr-4">TIMESTAMP</th>
+            {onLockPlayer && <th className="py-3 pr-4 text-right">ACTION</th>}
           </tr>
         </thead>
         <tbody>
@@ -40,6 +42,19 @@ export default function PlayerTable({ players }) {
               <td className="py-3 pr-4"><StatusBadge status={p.hasSpun ? "Spun" : "Pending"} /></td>
               <td className="py-3 pr-4"><StatusBadge status={p.resultLocked ? "Locked" : "Pending"} /></td>
               <td className="py-3 pr-4 font-mono text-xs text-ocean-mist/70">{formatTime(p.completedAt || p.spunAt || p.joinedAt)}</td>
+              {onLockPlayer && (
+                <td className="py-3 pr-4 text-right">
+                  {p.hasSpun && !p.resultLocked && (
+                    <button
+                      onClick={() => onLockPlayer(p._id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-sunset-gold/50 bg-sunset-gold/15 px-2.5 py-1 font-mono text-[10px] uppercase font-bold text-sunset-gold hover:bg-sunset-gold/25 transition-colors"
+                      title="Force lock this team's challenge directive"
+                    >
+                      <Lock size={11} /> LOCK
+                    </button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

@@ -19,9 +19,13 @@ export default function PlayerGame() {
   const { player, updatePlayer } = useGame();
   const { push } = useToast();
   const navigate = useNavigate();
-  const [phase, setPhase] = useState(player?.hasSpun ? "DONE" : "SPIN");
-  const [wonTheme, setWonTheme] = useState(null);
-  const [wonSabotage, setWonSabotage] = useState(null);
+  const [phase, setPhase] = useState(() => {
+    if (player?.hasSpun && player?.sabotage) return "SABOTAGE_READY";
+    if (player?.hasSpun && player?.theme) return "THEME_REVEALED";
+    return "SPIN";
+  });
+  const [wonTheme, setWonTheme] = useState(() => player?.theme || null);
+  const [wonSabotage, setWonSabotage] = useState(() => player?.sabotage || null);
 
   useEffect(() => {
     if (!player) {
@@ -164,7 +168,7 @@ export default function PlayerGame() {
                 </p>
 
                 <div className="mt-6 pt-4 border-t border-turquoise/20 flex items-center justify-center gap-2 font-mono text-xs text-turquoise-bright font-bold uppercase tracking-wider">
-                  <CheckCircle2 size={15} /> STATUS: THEME LOCKED
+                  <CheckCircle2 size={15} /> STATUS: THEME ASSIGNED
                 </div>
               </GlassCard>
 
@@ -201,9 +205,15 @@ export default function PlayerGame() {
 
               <SabotageCard
                 sabotage={wonSabotage}
-                onRevealed={() => {
+                onRevealed={async () => {
                   updatePlayer({ theme: wonTheme, sabotage: wonSabotage, hasSpun: true });
                   push("SABOTAGE REVEALED // PREPARING FINAL DOSSIER", "success");
+                  try {
+                    await api.lockResult(player.gameCode, player.playerId);
+                    updatePlayer({ resultLocked: true });
+                  } catch (e) {
+                    /* fallback handled on result screen */
+                  }
                   setTimeout(() => navigate("/player/result"), 1600);
                 }}
               />

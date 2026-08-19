@@ -12,6 +12,7 @@ import {
   updateStatus,
   exportResults,
   listMyGames,
+  adminLockPlayer,
 } from "../controllers/gameController.js";
 
 const router = Router();
@@ -19,6 +20,7 @@ const router = Router();
 // --- Admin (JWT required) ---
 router.post("/games", requireAdmin, createGame);
 router.get("/admin/games", requireAdmin, listMyGames);
+router.post("/admin/games/:gameId/players/:playerId/lock", requireAdmin, adminLockPlayer);
 router.get("/games/:gameId/players", requireAdmin, listPlayers);
 router.get("/games/:gameId/results", requireAdmin, getResults);
 router.patch("/games/:gameId/status", requireAdmin, updateStatus);

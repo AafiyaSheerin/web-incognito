@@ -14,8 +14,8 @@ import {
   Compass,
   ShieldAlert,
   Activity,
-  Layers,
-  Lock,
+  Plus,
+  ChevronDown,
 } from "lucide-react";
 import ThreeBackground from "../components/ThreeBackground.jsx";
 import Navbar from "../components/Navbar.jsx";
@@ -26,56 +26,114 @@ import StatsCard from "../components/StatsCard.jsx";
 import ThemeChart from "../components/ThemeChart.jsx";
 import PlayerTable from "../components/PlayerTable.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import LoadingScreen from "../components/LoadingScreen.jsx";
 import { api } from "../services/api.js";
 import { getSocket, subscribeAdminToGame, unsubscribeAdminFromGame } from "../services/socket.js";
 import { useGame } from "../context/GameContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
+
+const ACTIVE_GAME_KEY = "wi_active_game_id";
 
 export default function AdminDashboard() {
   const { admin } = useGame();
   const { push } = useToast();
   const navigate = useNavigate();
 
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [myGames, setMyGames] = useState([]);
   const [game, setGame] = useState(null);
   const [players, setPlayers] = useState([]);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [themeFilter, setThemeFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const [confirmAction, setConfirmAction] = useState(null); // "END" | "RESET" | null
+  const [confirmAction, setConfirmAction] = useState(null); // "END" | "RESET" | "NEW_ROOM" | null
 
   useEffect(() => {
-    if (!admin) navigate("/admin/login");
+    if (!admin) {
+      navigate("/admin/login");
+    }
   }, [admin, navigate]);
 
-  const refreshPlayers = useCallback(async () => {
-    if (!game) return;
-    try {
-      const data = await api.listPlayers(game._id, admin.token);
-      setPlayers(data.players);
-    } catch (err) {
-      push(err.message || "Failed to retrieve telemetry data.", "error");
+  // Initial load: Fetch all admin games and restore the active session
+  useEffect(() => {
+    if (!admin) return;
+
+    let isMounted = true;
+    async function loadAdminSessions() {
+      try {
+        setLoadingInitial(true);
+        const data = await api.listMyGames(admin.token);
+        if (!isMounted) return;
+
+        const gamesList = data.games || [];
+        setMyGames(gamesList);
+
+        if (gamesList.length > 0) {
+          const storedId = localStorage.getItem(ACTIVE_GAME_KEY);
+          const activeOrMatched =
+            gamesList.find((g) => g._id === storedId) ||
+            gamesList.find((g) => g.status === "ACTIVE" || g.status === "WAITING") ||
+            gamesList[0];
+
+          if (activeOrMatched) {
+            setGame(activeOrMatched);
+            localStorage.setItem(ACTIVE_GAME_KEY, activeOrMatched._id);
+          }
+        }
+      } catch (err) {
+        push(err.message || "Failed to load active expedition sessions.", "error");
+      } finally {
+        if (isMounted) setLoadingInitial(false);
+      }
     }
-  }, [game, admin, push]);
+
+    loadAdminSessions();
+    return () => {
+      isMounted = false;
+    };
+  }, [admin, push]);
+
+  const refreshPlayers = useCallback(
+    async (gameId = game?._id) => {
+      if (!gameId || !admin?.token) return;
+      try {
+        const data = await api.listPlayers(gameId, admin.token);
+        setPlayers(data.players || []);
+      } catch (err) {
+        push(err.message || "Failed to retrieve telemetry data.", "error");
+      }
+    },
+    [game?._id, admin?.token, push]
+  );
+
+  // Fetch players whenever active game changes
+  useEffect(() => {
+    if (game?._id) {
+      refreshPlayers(game._id);
+    }
+  }, [game?._id, refreshPlayers]);
 
   // Real-time Socket.IO subscription
   useEffect(() => {
-    if (!game || !admin) return;
-    subscribeAdminToGame(admin.token, game._id);
+    if (!game?._id || !admin?.token) return;
+    const currentGameId = game._id;
+
+    subscribeAdminToGame(admin.token, currentGameId);
     const socket = getSocket();
 
     const onJoined = (p) => {
       push(`TEAM CONNECTED // ${p.playerName} joined the room.`, "info");
-      refreshPlayers();
+      refreshPlayers(currentGameId);
     };
     const onSpinning = (p) => push(`WHEEL SPIN // ${p.playerName} is spinning wheel...`, "info");
     const onResult = (p) => {
       push(`THEME ASSIGNED // ${p.playerName} received ${p.theme.name}.`, "success");
-      refreshPlayers();
+      refreshPlayers(currentGameId);
     };
     const onLocked = (p) => {
       push(`CHALLENGE LOCKED // ${p.playerName} committed build directive.`, "success");
-      refreshPlayers();
+      refreshPlayers(currentGameId);
     };
 
     socket.on("playerJoined", onJoined);
@@ -88,29 +146,48 @@ export default function AdminDashboard() {
       socket.off("playerSpinning", onSpinning);
       socket.off("playerResult", onResult);
       socket.off("playerLocked", onLocked);
-      unsubscribeAdminFromGame(game._id);
+      unsubscribeAdminFromGame(currentGameId);
     };
-  }, [game, admin, push, refreshPlayers]);
+  }, [game?._id, admin?.token, push, refreshPlayers]);
 
   const handleCreateGame = async () => {
     setCreating(true);
     try {
       const data = await api.createGame(admin.token);
       setGame(data.game);
+      setMyGames((prev) => [data.game, ...prev.filter((g) => g._id !== data.game._id)]);
+      localStorage.setItem(ACTIVE_GAME_KEY, data.game._id);
       setPlayers([]);
       push(`NEW EXPEDITION ROOM INITIALIZED // ROOM CODE: ${data.game.gameCode}`, "success");
     } catch (err) {
       push(err.message || "Failed to initialize new expedition room.", "error");
     } finally {
       setCreating(false);
+      setConfirmAction(null);
+    }
+  };
+
+  const handleSelectGame = (selectedId) => {
+    const selected = myGames.find((g) => g._id === selectedId);
+    if (selected) {
+      setGame(selected);
+      localStorage.setItem(ACTIVE_GAME_KEY, selected._id);
+      push(`SWITCHED TO ROOM // ${selected.gameCode}`, "info");
     }
   };
 
   const handleStatusAction = async (action) => {
+    if (!game) return;
     try {
       const data = await api.updateGameStatus(game._id, action, admin.token);
       setGame(data.game);
-      push(`CHALLENGE STATUS UPDATED: ${action === "START" ? "ROUND STARTED" : action === "END" ? "CHALLENGE ENDED" : "ROOM RESET"}`, "success");
+      setMyGames((prev) => prev.map((g) => (g._id === data.game._id ? data.game : g)));
+      push(
+        `CHALLENGE STATUS UPDATED: ${
+          action === "START" ? "ROUND STARTED" : action === "END" ? "CHALLENGE ENDED" : "ROOM RESET"
+        }`,
+        "success"
+      );
       if (action === "RESET") setPlayers([]);
     } catch (err) {
       push(err.message || "Admin control execution failed.", "error");
@@ -119,7 +196,19 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleAdminLockPlayer = async (playerId) => {
+    if (!game || !admin?.token) return;
+    try {
+      await api.adminLockPlayer(game._id, playerId, admin.token);
+      push("PLAYER CHALLENGE MANUALLY LOCKED", "success");
+      refreshPlayers(game._id);
+    } catch (err) {
+      push(err.message || "Failed to lock player challenge.", "error");
+    }
+  };
+
   const handleExport = async () => {
+    if (!game) return;
     try {
       await api.exportResults(game._id, game.gameCode, admin.token);
       push("EXPEDITION RESULTS CSV EXPORTED", "success");
@@ -161,6 +250,10 @@ export default function AdminDashboard() {
 
   if (!admin) return null;
 
+  if (loadingInitial) {
+    return <LoadingScreen label="CONNECTING TO COMMAND CENTER..." />;
+  }
+
   return (
     <div className="relative min-h-screen px-6 pb-20 pt-28">
       <ThreeBackground variant="admin" />
@@ -179,23 +272,52 @@ export default function AdminDashboard() {
             </h1>
           </div>
 
-          {game && (
-            <div className="flex flex-wrap items-center gap-3">
-              {game.status === "WAITING" && (
-                <NeonButton variant="emerald" onClick={() => handleStatusAction("START")} className="!text-xs !py-2.5">
-                  <Play size={14} /> START ROUND
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Session Switcher if multiple rooms exist */}
+            {myGames.length > 1 && (
+              <div className="relative">
+                <select
+                  value={game?._id || ""}
+                  onChange={(e) => handleSelectGame(e.target.value)}
+                  className="appearance-none rounded-xl border border-turquoise/40 bg-ocean-abyssal/90 px-4 py-2.5 pr-8 font-mono text-xs text-turquoise-bright font-bold outline-none focus:border-turquoise-glow focus:shadow-glow-turquoise"
+                >
+                  {myGames.map((g) => (
+                    <option key={g._id} value={g._id} className="bg-ocean-abyssal text-white">
+                      ROOM {g.gameCode} ({g.status})
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-turquoise-bright" />
+              </div>
+            )}
+
+            {game && (
+              <>
+                {game.status === "WAITING" && (
+                  <NeonButton variant="emerald" onClick={() => handleStatusAction("START")} className="!text-xs !py-2.5">
+                    <Play size={14} /> START ROUND
+                  </NeonButton>
+                )}
+                {game.status !== "ENDED" && (
+                  <NeonButton variant="danger" onClick={() => setConfirmAction("END")} className="!text-xs !py-2.5">
+                    <Square size={14} /> END CHALLENGE
+                  </NeonButton>
+                )}
+                <NeonButton variant="ghost" onClick={() => setConfirmAction("RESET")} className="!text-xs !py-2.5">
+                  <RotateCcw size={14} /> RESET ROUND
                 </NeonButton>
-              )}
-              {game.status !== "ENDED" && (
-                <NeonButton variant="danger" onClick={() => setConfirmAction("END")} className="!text-xs !py-2.5">
-                  <Square size={14} /> END CHALLENGE
-                </NeonButton>
-              )}
-              <NeonButton variant="ghost" onClick={() => setConfirmAction("RESET")} className="!text-xs !py-2.5">
-                <RotateCcw size={14} /> RESET ROUND
-              </NeonButton>
-            </div>
-          )}
+              </>
+            )}
+
+            <NeonButton
+              variant="primary"
+              onClick={() => (game && game.status !== "ENDED" ? setConfirmAction("NEW_ROOM") : handleCreateGame())}
+              disabled={creating}
+              className="!text-xs !py-2.5 font-bold shadow-glow-turquoise"
+            >
+              <Plus size={14} /> {creating ? "INITIALIZING..." : "NEW ROOM"}
+            </NeonButton>
+          </div>
         </div>
 
         {!game ? (
@@ -213,7 +335,12 @@ export default function AdminDashboard() {
                 Initialize a new tropical expedition room to generate a room code and monitor live team challenge assignments.
               </p>
             </div>
-            <NeonButton variant="primary" onClick={handleCreateGame} disabled={creating} className="!px-9 !py-4 font-black shadow-glow-turquoise">
+            <NeonButton
+              variant="primary"
+              onClick={handleCreateGame}
+              disabled={creating}
+              className="!px-9 !py-4 font-black shadow-glow-turquoise"
+            >
               {creating ? "INITIALIZING ROOM..." : "INITIALIZE NEW ROOM"}
             </NeonButton>
           </motion.div>
@@ -298,7 +425,7 @@ export default function AdminDashboard() {
                     </NeonButton>
                   </div>
                 </div>
-                <PlayerTable players={filteredPlayers} />
+                <PlayerTable players={filteredPlayers} onLockPlayer={handleAdminLockPlayer} />
               </GlassCard>
 
               {/* Theme Frequency Intelligence */}
@@ -312,17 +439,36 @@ export default function AdminDashboard() {
 
       <ConfirmDialog
         open={!!confirmAction}
-        title={confirmAction === "END" ? "END ACTIVE CHALLENGE?" : "RESET ROOM DATA?"}
+        title={
+          confirmAction === "END"
+            ? "END ACTIVE CHALLENGE?"
+            : confirmAction === "RESET"
+            ? "RESET ROOM DATA?"
+            : "INITIALIZE NEW EXPEDITION ROOM?"
+        }
         description={
           confirmAction === "END"
             ? "End the challenge for all active teams. No new themes can be spun. This action cannot be undone."
-            : "Reset all authenticated teams and challenge records for this room. This cannot be undone."
+            : confirmAction === "RESET"
+            ? "Reset all authenticated teams and challenge records for this room. This cannot be undone."
+            : "Create a new expedition room with a fresh room code. Your current room remains saved in history."
         }
-        confirmLabel={confirmAction === "END" ? "END CHALLENGE" : "RESET ROOM"}
-        onConfirm={() => handleStatusAction(confirmAction)}
+        confirmLabel={
+          confirmAction === "END"
+            ? "END CHALLENGE"
+            : confirmAction === "RESET"
+            ? "RESET ROOM"
+            : "INITIALIZE NEW ROOM"
+        }
+        onConfirm={() => {
+          if (confirmAction === "NEW_ROOM") {
+            handleCreateGame();
+          } else {
+            handleStatusAction(confirmAction);
+          }
+        }}
         onCancel={() => setConfirmAction(null)}
       />
     </div>
   );
 }
-

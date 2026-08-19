@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Lock, Sparkles } from "lucide-react";
+import { Lock, Sparkles, CheckCircle2 } from "lucide-react";
 import ThreeBackground from "../components/ThreeBackground.jsx";
 import ResultCard from "../components/ResultCard.jsx";
 import NeonButton from "../components/NeonButton.jsx";
@@ -17,8 +17,20 @@ export default function PlayerResult() {
   const [locking, setLocking] = useState(false);
 
   useEffect(() => {
-    if (!player || !player.theme) navigate("/player");
-  }, [player, navigate]);
+    if (!player || !player.theme) {
+      navigate("/player");
+      return;
+    }
+
+    // Auto-lock challenge upon reaching result dossier if not yet locked
+    if (!player.resultLocked && player.hasSpun && player.gameCode && player.playerId) {
+      api.lockResult(player.gameCode, player.playerId)
+        .then(() => {
+          updatePlayer({ resultLocked: true });
+        })
+        .catch(() => {});
+    }
+  }, [player, navigate, updatePlayer]);
 
   if (!player || !player.theme) return null;
 
@@ -53,7 +65,7 @@ export default function PlayerResult() {
           locked={player.resultLocked}
         />
 
-        {!player.resultLocked && (
+        {!player.resultLocked ? (
           <div className="mt-8 flex justify-center">
             <NeonButton
               variant="sunset"
@@ -64,6 +76,15 @@ export default function PlayerResult() {
               <Lock size={16} />
               {locking ? "LOCKING CHALLENGE..." : "LOCK CHALLENGE"}
             </NeonButton>
+          </div>
+        ) : (
+          <div className="mt-8 flex flex-col items-center gap-1.5 text-center">
+            <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em] text-palm-bright">
+              <CheckCircle2 size={16} /> CHALLENGE RECORDED & LOCKED
+            </div>
+            <p className="text-xs text-ocean-mist/70 font-body">
+              All directives are locked in the sector. You may proceed with building your website!
+            </p>
           </div>
         )}
       </motion.div>

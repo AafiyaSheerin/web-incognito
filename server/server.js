@@ -14,7 +14,9 @@ const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL || "*" }));
 app.use(express.json());
 
-app.get("/api/health", (req, res) => res.json({ ok: true, service: "web-incognito-api" }));
+app.get("/", (req, res) => res.status(200).json({ ok: true, message: "WEB INCOGNITO API is alive" }));
+app.get("/health", (req, res) => res.status(200).json({ ok: true, service: "web-incognito-api" }));
+app.get("/api/health", (req, res) => res.status(200).json({ ok: true, service: "web-incognito-api" }));
 
 app.use("/api/auth", authRoutes);
 app.use("/api", gameRoutes);

@@ -37,6 +37,8 @@ export const api = {
   createGame: (token) => request("/games", { method: "POST", token }),
   listMyGames: (token) => request("/admin/games", { token }),
   listPlayers: (gameId, token) => request(`/games/${gameId}/players`, { token }),
+  adminLockPlayer: (gameId, playerId, token) =>
+    request(`/admin/games/${gameId}/players/${playerId}/lock`, { method: "POST", token }),
   getResults: (gameId, token) => request(`/games/${gameId}/results`, { token }),
   updateGameStatus: (gameId, action, token) =>
     request(`/games/${gameId}/status`, { method: "PATCH", body: { action }, token }),

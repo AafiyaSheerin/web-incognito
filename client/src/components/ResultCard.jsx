@@ -14,8 +14,10 @@ export default function ResultCard({ playerName, theme, sabotage, locked }) {
 
       {/* Tropical Island Watermark */}
       <div className="absolute right-6 top-8 rotate-12 pointer-events-none select-none opacity-15">
-        <div className="border-4 border-sunset-gold px-4 py-2 font-display text-2xl font-black tracking-widest text-sunset-gold uppercase">
-          CHALLENGE LOCKED
+        <div className={`border-4 px-4 py-2 font-display text-2xl font-black tracking-widest uppercase ${
+          locked ? "border-sunset-gold text-sunset-gold" : "border-turquoise text-turquoise"
+        }`}>
+          {locked ? "CHALLENGE LOCKED" : "ASSIGNMENT ACTIVE"}
         </div>
       </div>
 

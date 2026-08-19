@@ -32,8 +32,8 @@ export default function PlayerJoin() {
         gameCode: res.gameCode,
         hasSpun: res.hasSpun,
         resultLocked: res.resultLocked,
-        theme: null,
-        sabotage: null,
+        theme: res.theme || null,
+        sabotage: res.sabotage || null,
       });
 
       setAuthenticated(true);
