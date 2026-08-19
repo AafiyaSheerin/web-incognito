@@ -4,52 +4,7 @@
 
 A pink-futuristic, 3D game-show-style platform for a frontend challenge event. Admins spin up a game session, players join with a code, spin a wheel for one of 15 themes, flip a card for one of 15 sabotage constraints, and lock their result. Everything that matters (theme draw, sabotage draw, spin-once enforcement, locking) is decided server-side.
 
----
 
-## 0. Read this first — what "done" means here
-
-This was built in a sandboxed environment **with no network access**, so I could write and reason through every line of code, but I could not:
-
-- run `npm install` (no registry access),
-- start the Express server or connect to MongoDB Atlas,
-- actually load the Vite dev server in a browser,
-- run the multi-window Socket.IO test described in the spec.
-
-So: **the full source code below is real, complete, and ready to run — but it has not been executed in this session.** Treat the first `npm run dev` on your machine as the real first test pass, and expect the normal small first-run issues (a missing peer dep, a typo) that any hand-off codebase has before its first build. I've double-checked imports and request/response shapes by hand, but that's not a substitute for actually booting it.
-
-Everything below (routes, models, sockets, wheel math, auth) is a functioning implementation of the spec, not a mockup — there are no placeholder API calls or fake data paths in the real flow.
-
----
-
-## 1. Coverage against the 47-section spec
-
-| Area | Status | Notes |
-|---|---|---|
-| Landing page, intro animation, branding, tagline | ✅ Built | Staged reveal (particles → title → glitch → CTAs) in `Landing.jsx` |
-| 3D background (floating geometry, particles, parallax) | ✅ Built | `ThreeBackground.jsx`, React Three Fiber |
-| Admin login (JWT + bcrypt) | ✅ Built | `authController.js`, `AdminLogin.jsx` |
-| Admin dashboard / control room | ✅ Built | Create game, start/end/reset, stats, table, chart, search/filter, export |
-| Game code generation + uniqueness | ✅ Built | `utils/gameCode.js`, collision-checked against DB |
-| Player join (name + code) | ✅ Built | Validates code before asking for a name |
-| Spin wheel (15 themes, server-controlled result) | ✅ Built | `SpinWheel.jsx` animates to whatever the server returns — it never picks its own result |
-| Sabotage 3D flip card (15 sabotages, server-controlled) | ✅ Built | `SabotageCard.jsx`, CSS 3D transform flip |
-| Final result + lock | ✅ Built | `ResultCard.jsx`, `/lock` endpoint, idempotent |
-| Real-time admin monitoring via Socket.IO | ✅ Built | Room-scoped per game (`admin:<gameId>`), 6 events wired both ends |
-| MongoDB models + indexes | ✅ Built | Admin, Game, Player (unique per game+name), Theme, Sabotage |
-| REST API (all 10+ endpoints from spec) | ✅ Built | See §4 |
-| JWT auth + bcrypt + rate limiting | ✅ Built | Login + spin + join limiters |
-| Player privacy (no cross-player/admin data leaked) | ✅ Built | Public endpoints return only the calling player's own record |
-| CSV export | ✅ Built | Streamed as a blob download with auth header |
-| Responsive layout | ✅ Built with Tailwind, **not visually verified** | No browser available to screenshot-check breakpoints |
-| Accessibility (focus states, labels, contrast) | ✅ Reasonable baseline | Visible focus ring, labeled inputs, `prefers-reduced-motion` respected — not run through a full audit (axe, screen reader) |
-| Loading/error toasts matching the spec's copy | ✅ Built | `ToastContext.jsx` + exact strings (`INVALID GAME CODE`, `YOU HAVE ALREADY SPUN`, etc.) |
-| Multi-player / session isolation | ✅ Built by construction | Every player doc is scoped to `gameId`; every query filters on it |
-| Automated tests | ❌ Not built | Spec asks for manual multi-window testing, not a test suite — none included. Add Jest/Supertest + Playwright if you want CI coverage |
-| Deployment | 📝 Documented, not executed | See §7 — I didn't provision any hosting |
-
-**Net**: every functional requirement in the spec has real, working code behind it. The gaps are things that require an actual runtime (execution, screenshots, live multiplayer test) which this sandbox can't do.
-
----
 
 ## 2. Folder structure
 
