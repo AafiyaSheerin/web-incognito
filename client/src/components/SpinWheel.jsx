@@ -146,11 +146,11 @@ export default function SpinWheel({ onRequestSpin, onLanded, disabled }) {
         {/* Layer 1: Ambient Tropical Ocean Bioluminescent Aura */}
         <div className="absolute -inset-6 rounded-full bg-gradient-to-r from-turquoise/30 via-sunset/25 to-coral/30 blur-3xl animate-pulseGlow" />
 
-        {/* Layer 2: Outer Carved Volcanic Stone Artifact Ring with 15 Gold Pearls */}
+        {/* Layer 2: Outer Carved Volcanic Stone Artifact Ring */}
         <div className="absolute -inset-4 rounded-full border-4 border-turquoise-deep/60 bg-gradient-to-b from-[#2B1B17] via-[#1A1215] to-[#0A0D14] shadow-[0_14px_45px_rgba(0,0,0,0.9),inset_0_2px_6px_rgba(255,255,255,0.2)]">
-          {/* 15 Polynesian Carved Notch Markers around rim */}
-          {Array.from({ length: 15 }).map((_, i) => {
-            const angle = (i / 15) * 360;
+          {/* Polynesian Carved Notch Markers around rim */}
+          {Array.from({ length: SEGMENT_COUNT }).map((_, i) => {
+            const angle = (i / SEGMENT_COUNT) * 360;
             const rad = (Math.PI / 180) * (angle - 90);
             const offset = SIZE / 2 + 10;
             const px = SIZE / 2 + offset * Math.cos(rad) - 4;

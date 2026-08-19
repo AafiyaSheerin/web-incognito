@@ -16,5 +16,7 @@ export const THEMES = [
   { code: "13", name: "EDITORIAL / MAGAZINE", description: "High-fashion typographic tropical editorial layout.", icon: "Newspaper", color: "#EA580C", textColor: "#F8FAFC" },
   { code: "14", name: "PLAYFUL / CARTOON", description: "Vibrant electric palm lime with expressive dynamic shapes.", icon: "Sparkles", color: "#84CC16", textColor: "#040B14" },
   { code: "15", name: "FUTURISTIC SPACE", description: "Deep celestial twilight indigo and starlight navigation.", icon: "Rocket", color: "#6366F1", textColor: "#F8FAFC" },
+  { code: "16", name: "RACING", description: "High-octane motorsport speed and track visual styling.", icon: "Gauge", color: "#EF4444", textColor: "#FFFFFF" },
+  { code: "17", name: "MARVEL", description: "Epic cinematic comic superhero visual aesthetic.", icon: "Shield", color: "#B91C1C", textColor: "#FFFFFF" },
 ];
 

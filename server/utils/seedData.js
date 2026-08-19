@@ -17,6 +17,8 @@ export const THEMES = [
   { code: "13", name: "EDITORIAL / MAGAZINE", description: "Typography-focused editorial design.", icon: "Newspaper" },
   { code: "14", name: "PLAYFUL / CARTOON", description: "Creative playful interface.", icon: "Sparkles" },
   { code: "15", name: "FUTURISTIC SPACE", description: "Space and advanced technology aesthetic.", icon: "Rocket" },
+  { code: "16", name: "RACING", description: "High-octane motorsport speed and track visual styling.", icon: "Gauge" },
+  { code: "17", name: "MARVEL", description: "Epic cinematic comic superhero visual aesthetic.", icon: "Shield" },
 ];
 
 export const SABOTAGES = [
@@ -35,4 +37,6 @@ export const SABOTAGES = [
   { code: "13", title: "OVERLAPPING ELEMENTS", description: "Layer and overlap multiple UI cards, texts, or containers on top of each other.", difficulty: "MEDIUM" },
   { code: "14", title: "MOBILE FIRST", description: "The interface must be designed mobile-first.", difficulty: "EASY" },
   { code: "15", title: "UPPERCASE TEXT ONLY", description: "All text on the website must be strictly in uppercase/capital letters.", difficulty: "EASY" },
+  { code: "16", title: "NO RECTANGLES", description: "Design the entire interface without using rectangular shapes or containers.", difficulty: "HARD" },
+  { code: "17", title: "ONE HERO ONLY", description: "Build the interface around one hero as the central visual focus.", difficulty: "MEDIUM" },
 ];
